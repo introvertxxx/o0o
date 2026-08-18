@@ -1,0 +1,482 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SYSTEM CHECK</title>
+
+    <style>
+        :root {
+            --red: #ff1f35;
+            --red-soft: #d3132b;
+            --white: #f5f5f5;
+            --muted: rgba(255, 255, 255, .56);
+            --panel: rgba(7, 7, 9, .42);
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            user-select: none;
+            -webkit-user-select: none;
+            -moz-user-select: none;
+            -ms-user-select: none;
+        }
+
+        html,
+        body {
+            width: 100%;
+            min-height: 100%;
+        }
+
+        body {
+            position: relative;
+            display: grid;
+            min-height: 100vh;
+            place-items: center;
+            overflow: hidden;
+            color: var(--white);
+            background: #030305;
+            font-family: "Segoe UI", Arial, sans-serif;
+        }
+
+        body::before {
+            position: fixed;
+            z-index: 1;
+            inset: 0;
+            pointer-events: none;
+            content: "";
+            background:
+                linear-gradient(125deg, rgba(0, 0, 0, .78), rgba(0, 0, 0, .16) 48%, rgba(0, 0, 0, .86)),
+                radial-gradient(circle at center, transparent 20%, rgba(0, 0, 0, .74) 100%);
+        }
+
+        body::after {
+            position: fixed;
+            z-index: 2;
+            inset: 0;
+            pointer-events: none;
+            opacity: .13;
+            content: "";
+            background-image:
+                linear-gradient(rgba(255, 255, 255, .045) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(255, 255, 255, .045) 1px, transparent 1px);
+            background-size: 42px 42px;
+            mask-image: linear-gradient(to bottom, transparent, #000 30%, #000 70%, transparent);
+        }
+
+        .background {
+            position: fixed;
+            z-index: 0;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            filter: brightness(.48) contrast(1.18) saturate(.78);
+            transform: scale(1.03);
+            pointer-events: none;
+        }
+
+        .noise {
+            position: fixed;
+            z-index: 3;
+            inset: 0;
+            pointer-events: none;
+            opacity: .055;
+            background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 180 180' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.55'/%3E%3C/svg%3E");
+        }
+
+        .start-screen {
+            position: fixed;
+            z-index: 20;
+            inset: 0;
+            display: grid;
+            cursor: pointer;
+            place-items: center;
+            background: #020204;
+            transition: opacity .7s ease, visibility .7s ease;
+        }
+
+        .start-screen.hidden {
+            visibility: hidden;
+            opacity: 0;
+        }
+
+        .start-content {
+            display: flex;
+            align-items: center;
+            flex-direction: column;
+            gap: 22px;
+            text-align: center;
+        }
+
+        .start-line {
+            width: 1px;
+            height: 72px;
+            background: linear-gradient(transparent, var(--red), transparent);
+            animation: linePulse 2s ease-in-out infinite;
+        }
+
+        .start-text {
+            color: rgba(255, 255, 255, .88);
+            font-size: clamp(13px, 2vw, 17px);
+            font-weight: 400;
+            letter-spacing: .48em;
+            text-transform: uppercase;
+            animation: textPulse 2.2s ease-in-out infinite;
+        }
+
+        .team-credit {
+            position: fixed;
+            top: 24px;
+            right: 28px;
+            z-index: 15;
+            color: rgba(255, 255, 255, .62);
+            font-size: 11px;
+            font-weight: 300;
+            letter-spacing: .22em;
+            text-transform: uppercase;
+            text-shadow: 0 2px 8px rgba(0, 0, 0, .8);
+            opacity: 0;
+            transform: translateY(-8px);
+            transition: opacity .9s ease .4s, transform .9s ease .4s;
+            animation: teamGlow 3s ease-in-out infinite;
+        }
+
+        .team-credit.visible {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        .panel {
+            position: relative;
+            z-index: 5;
+            width: min(680px, calc(100% - 30px));
+            padding: 54px 46px 48px;
+            overflow: hidden;
+            text-align: center;
+            border: 1px solid rgba(255, 255, 255, .08);
+            border-radius: 18px;
+            background:
+                linear-gradient(145deg, rgba(255, 255, 255, .035), transparent 42%),
+                var(--panel);
+            box-shadow:
+                0 30px 90px rgba(0, 0, 0, .55),
+                0 0 60px rgba(126, 0, 17, .08),
+                inset 0 1px rgba(255, 255, 255, .06);
+            backdrop-filter: blur(18px);
+            -webkit-backdrop-filter: blur(18px);
+            opacity: 0;
+            transform: translateY(18px) scale(.98);
+            transition: opacity .9s ease, transform .9s ease;
+        }
+
+        .panel.visible {
+            opacity: 1;
+            transform: translateY(0) scale(1);
+        }
+
+        .panel::before {
+            position: absolute;
+            top: -130px;
+            left: 50%;
+            width: 360px;
+            height: 200px;
+            content: "";
+            pointer-events: none;
+            background: rgba(255, 20, 42, .08);
+            border-radius: 50%;
+            filter: blur(70px);
+            transform: translateX(-50%);
+        }
+
+        .status {
+            position: relative;
+            display: inline-flex;
+            align-items: center;
+            gap: 9px;
+            margin-bottom: 25px;
+            color: var(--muted);
+            font-size: 10px;
+            letter-spacing: .3em;
+            text-transform: uppercase;
+        }
+
+        .status::before {
+            width: 6px;
+            height: 6px;
+            content: "";
+            background: var(--red);
+            border-radius: 50%;
+            box-shadow: 0 0 12px var(--red);
+            animation: blink 1.5s infinite;
+        }
+
+        .main-title {
+            position: relative;
+            color: var(--red);
+            font-family: Consolas, "Courier New", monospace;
+            font-size: clamp(24px, 5vw, 46px);
+            font-weight: 400;
+            letter-spacing: .08em;
+            line-height: 1.2;
+            text-shadow:
+                0 0 5px rgba(255, 31, 53, .8),
+                0 0 20px rgba(255, 31, 53, .38),
+                3px 0 rgba(0, 255, 255, .08),
+                -3px 0 rgba(255, 0, 0, .1);
+            animation: titleFlicker 5s infinite;
+            opacity: 1;
+            transform: translateY(0);
+            transition: opacity .7s ease, transform .7s ease;
+        }
+
+        .main-title.fade-out {
+            opacity: 0;
+            transform: translateY(-12px);
+        }
+
+        .main-title::after {
+            display: block;
+            width: 82%;
+            height: 1px;
+            margin: 23px auto 0;
+            content: "";
+            background: linear-gradient(90deg, transparent, var(--red), transparent);
+            box-shadow: 0 0 12px var(--red);
+        }
+
+        .sub-title {
+            margin-top: 28px;
+            color: rgba(255, 255, 255, .78);
+            font-size: clamp(16px, 2.6vw, 22px);
+            font-weight: 300;
+            letter-spacing: .18em;
+            opacity: 0;
+            transform: translateY(8px);
+            transition: opacity .8s ease, transform .8s ease;
+        }
+
+        .sub-title.visible {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        .sub-title.fade-out {
+            opacity: 0;
+            transform: translateY(-8px);
+        }
+
+        .flash-image {
+            position: fixed;
+            z-index: 10;
+            display: none;
+            width: clamp(90px, 14vw, 170px);
+            height: auto;
+            object-fit: contain;
+            border: 1px solid rgba(255, 31, 53, .65);
+            box-shadow:
+                0 0 12px rgba(255, 31, 53, .75),
+                0 0 42px rgba(255, 31, 53, .3);
+            animation: imageFlash 1s steps(2, end);
+            pointer-events: none;
+        }
+
+        .flash-image.show {
+            display: block;
+        }
+
+        @keyframes textPulse {
+            0%, 100% { opacity: .42; }
+            50% { opacity: 1; }
+        }
+
+        @keyframes linePulse {
+            0%, 100% { opacity: .35; transform: scaleY(.65); }
+            50% { opacity: 1; transform: scaleY(1); }
+        }
+
+        @keyframes blink {
+            0%, 100% { opacity: .35; }
+            50% { opacity: 1; }
+        }
+
+        @keyframes titleFlicker {
+            0%, 18%, 22%, 63%, 100% { opacity: 1; }
+            20%, 21%, 64% { opacity: .72; }
+            65% { opacity: .9; }
+        }
+
+        @keyframes imageFlash {
+            0%, 100% { opacity: 0; }
+            12%, 86% { opacity: 1; }
+        }
+
+        @keyframes teamGlow {
+            0%, 100% {
+                color: rgba(255, 255, 255, .38);
+                text-shadow: 0 2px 8px rgba(0, 0, 0, .8);
+            }
+            50% {
+                color: rgba(255, 255, 255, .88);
+                text-shadow: 0 2px 12px rgba(0, 0, 0, .9), 0 0 8px rgba(255, 255, 255, .2);
+            }
+        }
+
+        @media (max-width: 560px) {
+            .panel {
+                padding: 42px 22px 37px;
+                border-radius: 15px;
+            }
+
+            .main-title {
+                letter-spacing: .04em;
+            }
+
+            .sub-title {
+                letter-spacing: .1em;
+            }
+
+            .start-text {
+                letter-spacing: .3em;
+            }
+
+            .team-credit {
+                top: 18px;
+                right: 18px;
+                font-size: 9px;
+            }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            *,
+            *::before,
+            *::after {
+                animation-duration: .01ms !important;
+                animation-iteration-count: 1 !important;
+                transition-duration: .01ms !important;
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <img class="background" src="fons.gif" alt="" draggable="false">
+
+    <div class="noise"></div>
+
+    <div class="start-screen" id="startScreen" role="button" tabindex="0">
+        <div class="start-content">
+            <div class="start-line"></div>
+            <div class="start-text">нажмите, чтобы продолжить</div>
+        </div>
+    </div>
+
+    <div class="team-credit" id="teamCredit">team by introvert</div>
+
+    <main class="panel" id="panel">
+        <div class="status">connection established</div>
+
+        <h1 class="main-title" id="mainTitle">YSTAН0ВКA o0o.eхe</h1>
+
+        <div class="sub-title" id="subTitle">ДАNNЫЕ П3Р3ДАNЫ</div>
+    </main>
+
+    <img class="flash-image" id="flashImage1" src="hashcat.png" alt="" draggable="false">
+    <img class="flash-image" id="flashImage2" src="hashcat.png" alt="" draggable="false">
+
+    <audio id="song" src="song.mp3" loop preload="auto"></audio>
+
+    <script>
+        const startScreen = document.getElementById("startScreen");
+        const teamCredit = document.getElementById("teamCredit");
+        const panel = document.getElementById("panel");
+        const mainTitle = document.getElementById("mainTitle");
+        const subTitle = document.getElementById("subTitle");
+        const song = document.getElementById("song");
+        const flashImage1 = document.getElementById("flashImage1");
+        const flashImage2 = document.getElementById("flashImage2");
+
+        let started = false;
+
+        document.addEventListener("contextmenu", function(e) {
+            e.preventDefault();
+        });
+
+        document.addEventListener("dragstart", function(e) {
+            e.preventDefault();
+        });
+
+        function randomPosition(imageElement) {
+            const imageWidth = imageElement.offsetWidth || 140;
+            const imageHeight = imageElement.offsetHeight || 100;
+
+            const maxX = Math.max(12, window.innerWidth - imageWidth - 12);
+            const maxY = Math.max(12, window.innerHeight - imageHeight - 12);
+
+            imageElement.style.left = `${12 + Math.random() * (maxX - 12)}px`;
+            imageElement.style.top = `${12 + Math.random() * (maxY - 12)}px`;
+        }
+
+        function showRandomImage(imageElement) {
+            if (!started) return;
+
+            randomPosition(imageElement);
+            imageElement.classList.remove("show");
+
+            void imageElement.offsetWidth;
+            imageElement.classList.add("show");
+
+            setTimeout(() => {
+                imageElement.classList.remove("show");
+            }, 1000);
+
+            const nextFlash = 1000 + Math.random() * 4000;
+            setTimeout(() => showRandomImage(imageElement), nextFlash);
+        }
+
+        function startSequence() {
+            if (started) return;
+            started = true;
+
+            startScreen.classList.add("hidden");
+            panel.classList.add("visible");
+            teamCredit.classList.add("visible");
+
+            song.volume = 0.72;
+            song.play().catch(() => {});
+
+            setTimeout(() => {
+                subTitle.classList.add("visible");
+            }, 3000);
+
+            setTimeout(() => {
+                mainTitle.classList.add("fade-out");
+                subTitle.classList.add("fade-out");
+
+                setTimeout(() => {
+                    mainTitle.textContent = "YСTАН0ВЛ3NNО";
+                    mainTitle.classList.remove("fade-out");
+                    subTitle.style.display = "none";
+                }, 700);
+            }, 6000);
+
+            setTimeout(() => showRandomImage(flashImage1), 1200);
+            setTimeout(() => showRandomImage(flashImage2), 2100);
+        }
+
+        startScreen.addEventListener("click", startSequence);
+
+        startScreen.addEventListener("keydown", (event) => {
+            if (event.key === "Enter" || event.key === " ") {
+                event.preventDefault();
+                startSequence();
+            }
+        });
+    </script>
+</body>
+<script>
+    document.addEventListener('contextmenu', event => event.preventDefault());
+</script>
+</html>
